@@ -1,0 +1,727 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Client understanding framework</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#F3F5F4; --surface:#FFFFFF; --ink:#17212D; --muted:#586473; --rule:#D8DEE4; --head:#EDF0F3; --edit:#F7F9FB;
+  --a:#2B59C3; --b:#B87800; --c:#157F65; --d:#B3336A; --s:#17212D;
+  --a-soft:#E6EDFB; --b-soft:#FBF0DA; --c-soft:#DDF2EB; --d-soft:#F8E3EC; --grey-soft:#E9ECEF;
+  --h0:#EEF0F3; --h1:#F6DCE7; --h2:#E39AB8; --h3:#B3336A; --h3-ink:#FFFFFF;
+  --font:"Overpass","Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#10161E; --surface:#18202A; --ink:#E5E9EF; --muted:#9AA6B5; --rule:#2B3542; --head:#1F2833; --edit:#1C2530;
+    --a:#7C9FF3; --b:#EDB445; --c:#48C7A1; --d:#EC7AA6; --s:#E5E9EF;
+    --a-soft:#1F2C4A; --b-soft:#3A2E14; --c-soft:#15372E; --d-soft:#3E1F2D; --grey-soft:#262F3A;
+    --h0:#222B36; --h1:#4A2536; --h2:#8C3C60; --h3:#EC7AA6; --h3-ink:#1A0F15;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#10161E; --surface:#18202A; --ink:#E5E9EF; --muted:#9AA6B5; --rule:#2B3542; --head:#1F2833; --edit:#1C2530;
+  --a:#7C9FF3; --b:#EDB445; --c:#48C7A1; --d:#EC7AA6; --s:#E5E9EF;
+  --a-soft:#1F2C4A; --b-soft:#3A2E14; --c-soft:#15372E; --d-soft:#3E1F2D; --grey-soft:#262F3A;
+  --h0:#222B36; --h1:#4A2536; --h2:#8C3C60; --h3:#EC7AA6; --h3-ink:#1A0F15;
+}
+*,*::before,*::after{box-sizing:inherit}
+html{scroll-padding-top:calc(env(safe-area-inset-top,0px) + 72px);-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:16px;line-height:1.55}
+.wrap{max-width:1200px;margin:0 auto;padding:0 20px}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--a);outline-offset:2px}
+
+/* top navigation */
+.topnav{position:sticky;top:env(safe-area-inset-top,0px);z-index:10;background:var(--bg);border-bottom:1px solid var(--rule)}
+.nav-in{display:flex;align-items:center;gap:18px;min-height:56px}
+.brand{font-weight:800;white-space:nowrap}
+.links{display:flex;gap:16px;overflow-x:auto;flex:1;scrollbar-width:none}
+.links a{display:flex;align-items:center;gap:7px;text-decoration:none;white-space:nowrap;font-weight:600;font-size:.92rem;padding:6px 0}
+.links a::before{content:"";width:12px;height:12px;border-radius:50%;border:3px solid var(--line);background:var(--surface);flex:none}
+.links a:hover{text-decoration:underline}
+#clear{font:inherit;font-size:.85rem;font-weight:600;color:var(--muted);background:transparent;border:1px solid var(--rule);border-radius:6px;padding:6px 10px;cursor:pointer;white-space:nowrap}
+#clear.armed{color:var(--d);border-color:var(--d)}
+@media (max-width:720px){.brand{display:none}}
+
+/* hero */
+.hero{padding:56px 0 20px}
+h1{font-size:clamp(2.4rem,6.4vw,4.4rem);line-height:1.02;letter-spacing:-.025em;font-weight:800;margin:0 0 18px;max-width:14ch}
+.lede{font-size:1.15rem;max-width:62ch;margin:0 0 36px;color:var(--ink)}
+
+/* route: the fill order drawn as a line map */
+.route{list-style:none;margin:0 0 10px;padding:0;display:grid;grid-template-columns:repeat(5,1fr)}
+.route li{position:relative;padding:54px 18px 0 0}
+.route li::before{content:"";position:absolute;top:17px;left:21px;right:-21px;height:8px;background:var(--line)}
+.route li:last-child::before{display:none}
+.stop{position:absolute;top:0;left:0;width:42px;height:42px;border-radius:50%;background:var(--surface);border:7px solid var(--line);display:grid;place-items:center;font-weight:800;font-size:1rem;line-height:1;z-index:1;padding-top:2px}
+.route strong{display:block;font-size:1.02rem;line-height:1.25;margin-bottom:4px}
+.route span.d{display:block;font-size:.88rem;color:var(--muted);line-height:1.4}
+.route-note{font-size:.9rem;color:var(--muted);max-width:70ch;margin:18px 0 28px}
+@media (max-width:760px){
+  .route{grid-template-columns:1fr}
+  .route li{padding:2px 0 26px 60px;min-height:70px}
+  .route li::before{top:21px;bottom:-21px;left:17px;right:auto;width:8px;height:auto}
+}
+.rules{margin:0;padding:18px 22px 18px 40px;background:var(--surface);border:1px solid var(--rule);border-radius:8px;max-width:78ch}
+.rules li{margin:6px 0;padding-left:4px}
+.rules li::marker{color:var(--muted)}
+
+/* sections */
+.sec{padding:48px 0 8px}
+.sec-head{display:flex;gap:18px;align-items:flex-start;margin-bottom:10px}
+.bullet{flex:none;width:58px;height:58px;border-radius:50%;border:9px solid var(--line);background:var(--surface);display:grid;place-items:center;font-weight:800;font-size:1.35rem;line-height:1;padding-top:3px}
+h2{font-size:clamp(1.6rem,3.2vw,2.1rem);line-height:1.1;letter-spacing:-.015em;margin:4px 0 6px;font-weight:800}
+.sec-head p{margin:0;color:var(--muted);max-width:68ch}
+h3{font-size:1.18rem;margin:34px 0 4px;font-weight:800;line-height:1.3}
+h3 .code{color:var(--line)}
+.sub{margin:0 0 6px;color:var(--muted);max-width:74ch;font-size:.95rem}
+.note{font-size:.88rem;color:var(--muted);max-width:80ch;margin:-14px 0 26px}
+
+/* tables */
+.tw{overflow-x:auto;margin:12px 0 30px;background:var(--surface);border:1px solid var(--rule);border-top:5px solid var(--line);border-radius:6px}
+table{border-collapse:collapse;width:100%;font-size:.9rem;line-height:1.45}
+table.wide{min-width:1080px}
+table.xwide{min-width:1380px}
+caption{caption-side:top;text-align:left;padding:10px 14px;color:var(--muted);font-size:.85rem;border-bottom:1px solid var(--rule);line-height:1.45}
+caption b{color:var(--ink);font-weight:600}
+thead th{background:var(--head);text-align:left;font-weight:600;padding:9px 12px;vertical-align:bottom;border-bottom:1px solid var(--rule);font-size:.84rem;line-height:1.3}
+td,tbody th{padding:9px 12px;border-bottom:1px solid var(--rule);vertical-align:top;text-align:left}
+tbody th{font-weight:600}
+tbody tr:last-child td,tbody tr:last-child th{border-bottom:none}
+td.id{font-weight:800;color:var(--line);white-space:nowrap;width:1%}
+td.num{color:var(--muted);width:1%;white-space:nowrap}
+td.from{font-weight:600;white-space:nowrap;width:1%}
+.f-a{color:var(--a)}.f-b{color:var(--b)}.f-c{color:var(--c)}.f-d{color:var(--d)}.f-x{color:var(--muted)}
+.fits{white-space:nowrap;font-size:.82rem;color:var(--muted)}
+
+/* editable cells and inputs */
+.ed{background:var(--edit);min-width:150px;white-space:pre-wrap;cursor:text}
+th.ed{min-width:150px;background:var(--edit)}
+.ed:empty::before{content:attr(data-ph);color:var(--muted);opacity:.7}
+.ed:focus{outline:2px solid var(--line);outline-offset:-2px;background:var(--surface)}
+select,input[type=number]{font:inherit;font-size:.9rem;color:var(--ink);background:var(--surface);border:1px solid var(--rule);border-radius:5px;padding:4px 6px;min-width:56px}
+input[type=number]{width:82px}
+select:focus,input:focus{outline:2px solid var(--line);outline-offset:1px}
+td.sc{width:1%}
+td.tot{font-weight:800;white-space:nowrap}
+.chip{display:inline-block;padding:2px 9px;border-radius:999px;font-size:.8rem;font-weight:600;white-space:nowrap}
+.v-now,.t1{background:var(--c-soft);color:var(--c)}
+.v-later,.t2{background:var(--b-soft);color:var(--b)}
+.v-skip,.t3{background:var(--grey-soft);color:var(--muted)}
+.v-support{background:var(--a-soft);color:var(--a)}
+tr.excluded th,tr.excluded td{opacity:.55}
+select:disabled{opacity:.5}
+
+/* heat map */
+td.hc{padding:5px;width:74px}
+.heat{width:100%;min-width:62px;height:34px;border-radius:5px;border:1px dashed var(--rule);background:transparent;color:var(--muted);font:inherit;font-size:.8rem;font-weight:600;cursor:pointer}
+.heat[data-lv="1"]{background:var(--h0);border:1px solid var(--rule);color:var(--muted)}
+.heat[data-lv="2"]{background:var(--h1);border-color:transparent;color:var(--ink)}
+.heat[data-lv="3"]{background:var(--h2);border-color:transparent;color:var(--ink)}
+.heat[data-lv="4"]{background:var(--h3);border-color:transparent;color:var(--h3-ink)}
+.legend{display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-size:.85rem;color:var(--muted);margin:10px 0 -4px}
+.legend .heat{width:auto;min-width:56px;height:26px;padding:0 8px;cursor:default}
+
+footer{margin:40px 0 60px;padding-top:20px;border-top:1px solid var(--rule);color:var(--muted);font-size:.9rem;max-width:80ch}
+
+@media print{
+  @page{size:A4 landscape;margin:12mm}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .topnav,#clear{display:none}
+  body{background:#fff;font-size:11pt}
+  .tw{overflow:visible}
+  table,table.wide,table.xwide{min-width:0;font-size:8.5pt}
+  tr{break-inside:avoid}
+  .sec{break-before:page}
+  select,input{border:none;appearance:none;-webkit-appearance:none}
+}
+@media (prefers-reduced-motion: reduce){*{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<nav class="topnav" aria-label="Sections">
+  <div class="wrap nav-in">
+    <span class="brand">Client understanding framework</span>
+    <div class="links">
+      <a href="#summary" style="--line:var(--s)">Summary</a>
+      <a href="#a" style="--line:var(--a)">A. Business</a>
+      <a href="#b" style="--line:var(--b)">B. Channels</a>
+      <a href="#c" style="--line:var(--c)">C. Competitors</a>
+      <a href="#d" style="--line:var(--d)">D. Their GTM</a>
+    </div>
+    <button id="clear" type="button">Clear my entries</button>
+  </div>
+</nav>
+
+<main class="wrap">
+  <header class="hero">
+    <h1>Client understanding framework</h1>
+    <p class="lede">A fixed set of questions and tables for getting to know any client, from what the business does to how its competitors actually sell. The same structure works for B2B, B2C and marketplaces, so every client ends up in the same master table.</p>
+
+    <ol class="route" aria-label="Recommended fill order">
+      <li style="--line:var(--a)"><span class="stop" aria-hidden="true">A</span><strong>Understand the business</strong><span class="d">What it does, the job it is hired for, who buys, where it fits.</span></li>
+      <li style="--line:var(--c)"><span class="stop" aria-hidden="true">C</span><strong>Map competitors and comparables</strong><span class="d">Who else does the job, and who sells a similar way to the same buyer.</span></li>
+      <li style="--line:var(--d)"><span class="stop" aria-hidden="true">D</span><strong>Read their GTM</strong><span class="d">Sales headcount on LinkedIn, ads, traffic and partners show where they invest.</span></li>
+      <li style="--line:var(--b)"><span class="stop" aria-hidden="true">B</span><strong>Rank the channels</strong><span class="d">Impact and likelihood of success put every channel in order.</span></li>
+      <li style="--line:var(--s)"><span class="stop" aria-hidden="true">S</span><strong>Write the summary</strong><span class="d">Compress everything into one column of the master table.</span></li>
+    </ol>
+    <p class="route-note">Fill in this order. The sections keep your A to D lettering, but B is scored last because a channel ranking is stronger once D shows what competitors already prove works.</p>
+
+    <ul class="rules">
+      <li>Fill the worksheets first, then compress each client into one column of the master summary.</li>
+      <li>Every answer carries a source. Write "assumption" next to anything not verified with data, a customer or the client.</li>
+      <li>Numbers and customer wording beat adjectives. "Saves finance teams 6 hours a month" beats "streamlines reporting".</li>
+      <li>Anything you type on this page stays in this browser only. Use it to draft; keep the client record in your own files.</li>
+    </ul>
+  </header>
+
+  <section id="summary" class="sec" style="--line:var(--s)">
+    <header class="sec-head"><span class="bullet" aria-hidden="true">S</span><div><h2>Master summary</h2><p>The one-page view of any client. Same 21 fields for every business, one column per client, so clients compare side by side. The "From" column points to the worksheet that feeds each field.</p></div></header>
+    <div id="t-summary"></div>
+  </section>
+
+  <section id="a" class="sec" style="--line:var(--a)">
+    <header class="sec-head"><span class="bullet" aria-hidden="true">A</span><div><h2>Understand the business</h2><p>What it does, why customers hire it, who buys it and where it can win.</p></div></header>
+
+    <h3><span class="code">A1.</span> What it does, the problem, the value, the job</h3>
+    <div id="t-a1"></div>
+
+    <h3><span class="code">A2.</span> B2B or B2C</h3>
+    <p class="sub">The label matters less than the answers behind it: who pays, who uses, who approves, and how much one purchase is worth.</p>
+    <div id="t-a2"></div>
+
+    <h3><span class="code">A3.</span> Target audience and personas</h3>
+    <p class="sub">Capture the B2B column for business buyers, the B2C column for consumers. Hybrid models fill both.</p>
+    <div id="t-a3a"></div>
+    <div id="t-a3b"></div>
+
+    <h3><span class="code">A4.</span> Geography fit</h3>
+    <p class="sub">Always check where the business fits before choosing channels. A channel that works in one market can be illegal, empty or too expensive in the next.</p>
+    <div id="t-a4a"></div>
+    <div id="t-a4b"></div>
+  </section>
+
+  <section id="b" class="sec" style="--line:var(--b)">
+    <header class="sec-head"><span class="bullet" aria-hidden="true">B</span><div><h2>GTM channels, one by one</h2><p>Every channel is on the table for every business, with one exception: no cold email when the recipient is a consumer. Everything else is prioritization, by impact and likelihood of success.</p></div></header>
+
+    <h3><span class="code">B1.</span> Channel library</h3>
+    <div id="t-b1"></div>
+
+    <h3><span class="code">B2.</span> Scoring rubric</h3>
+    <div id="t-b2"></div>
+
+    <h3><span class="code">B3.</span> Channel scorecard and ranking</h3>
+    <p class="sub">Business model: <select id="model" data-k="model" aria-label="Business model"><option value=""></option><option>B2B</option><option>B2C</option><option>B2B2C</option><option>Marketplace</option><option>B2G</option></select> B2C excludes cold email. B2B2C and marketplaces keep cold email for the business side only.</p>
+    <div id="t-b3"></div>
+
+    <h3><span class="code">B4.</span> Priority matrix</h3>
+    <div id="t-b4"></div>
+  </section>
+
+  <section id="c" class="sec" style="--line:var(--c)">
+    <header class="sec-head"><span class="bullet" aria-hidden="true">C</span><div><h2>Competitors and comparables</h2><p>Competitors show what buyers compare the client with. Comparables show playbooks that already work with the same buyer or model elsewhere.</p></div></header>
+
+    <h3><span class="code">C1.</span> What to collect</h3>
+    <div id="t-c1"></div>
+
+    <h3><span class="code">C2.</span> Where to find them</h3>
+    <div id="t-c2"></div>
+
+    <h3><span class="code">C3.</span> Competitor and comparable register</h3>
+    <div id="t-c3"></div>
+  </section>
+
+  <section id="d" class="sec" style="--line:var(--d)">
+    <header class="sec-head"><span class="bullet" aria-hidden="true">D</span><div><h2>Competitor and comparable GTM</h2><p>Public proxies show where each company spends. Where they keep investing is what works; where they cut is what failed.</p></div></header>
+
+    <h3><span class="code">D1.</span> Outbound proxy: sales people on LinkedIn</h3>
+    <p class="sub">The size, mix and trend of a company's sales team is the best public signal of how much it relies on outbound and sales-led selling.</p>
+    <div id="t-d1a"></div>
+    <div id="t-d1b"></div>
+    <p class="note">LinkedIn under-counts some markets and roles (blue-collar teams, China, parts of MENA and Latin America), titles vary between companies, and former staff do not always update profiles. Treat counts as ranges and confirm with a second proxy.</p>
+
+    <h3><span class="code">D2.</span> Proxies for every other channel</h3>
+    <div id="t-d2"></div>
+
+    <h3><span class="code">D3.</span> GTM investment map</h3>
+    <div class="legend" aria-hidden="true">Cell levels:
+      <span class="heat" data-lv="0" style="display:inline-grid;place-items:center">blank</span>
+      <span class="heat" data-lv="1" style="display:inline-grid;place-items:center">None</span>
+      <span class="heat" data-lv="2" style="display:inline-grid;place-items:center">Low</span>
+      <span class="heat" data-lv="3" style="display:inline-grid;place-items:center">Med</span>
+      <span class="heat" data-lv="4" style="display:inline-grid;place-items:center">High</span>
+    </div>
+    <div id="t-d3"></div>
+
+    <h3><span class="code">D4.</span> What works and what does not</h3>
+    <div id="t-d4"></div>
+  </section>
+
+  <footer>
+    Rules of thumb on this page (price bands, headcount ratios, test durations, score thresholds) are starting points for judgement, not benchmarks. Replace them with the client's own numbers as soon as they exist.
+  </footer>
+</main>
+
+<script>
+(function(){
+  "use strict";
+  var STORE = "cuf-v1";
+  var state = {};
+  try { state = JSON.parse(localStorage.getItem(STORE) || "{}") || {}; } catch (e) { state = {}; }
+  function save(){ try { localStorage.setItem(STORE, JSON.stringify(state)); } catch (e) {} }
+
+  function cap(r, c){ return "<b>Rows:</b> " + r + " <b>Columns:</b> " + c; }
+  function head(h){ return h.indexOf("<th") === 0 ? h : '<th scope="col">' + h + "</th>"; }
+  function tbl(id, caption, heads, body, cls){
+    document.getElementById(id).innerHTML =
+      '<div class="tw"><table class="' + (cls || "") + '"><caption>' + caption + "</caption><thead><tr>" +
+      heads.map(head).join("") + "</tr></thead><tbody>" + body.join("") + "</tbody></table></div>";
+  }
+  function rows(arr, withId){
+    return arr.map(function(r){
+      return "<tr>" + r.map(function(c, i){
+        if (withId && i === 0) return '<td class="id">' + c + "</td>";
+        if (i === (withId ? 1 : 0)) return '<th scope="row">' + c + "</th>";
+        return "<td>" + c + "</td>";
+      }).join("") + "</tr>";
+    });
+  }
+  function ed(k, ph, label){
+    return '<td class="ed" contenteditable="true" data-k="' + k + '" data-ph="' + (ph || "") + '" aria-label="' + (label || ph || "Entry") + '"></td>';
+  }
+  function sel(k, opts, label){
+    return '<select data-k="' + k + '" aria-label="' + label + '"><option value=""></option>' +
+      opts.map(function(o){ return '<option value="' + o + '">' + o + "</option>"; }).join("") + "</select>";
+  }
+  var SC = ["1","2","3","4","5"];
+
+  /* ---------- Master summary ---------- */
+  var SUM = [
+    ["Client and URL","A1"],
+    ["What it does, in one sentence","A1.1"],
+    ["Top problem solved","A1.2"],
+    ["Status quo it replaces","A1.3"],
+    ["Value created, as a number","A1.4"],
+    ["Job to be done","A1.5"],
+    ["Purchase trigger","A1.6"],
+    ["Model (B2B, B2C, B2B2C, marketplace)","A2"],
+    ["Buyer, user and approvers","A2"],
+    ["ACV or AOV, and sales cycle","A1.7"],
+    ["Primary persona","A3"],
+    ["Anti-persona","A3"],
+    ["Tier 1 markets","A4"],
+    ["Now channels, in rank order","B3"],
+    ["Excluded (B2C: cold email) and lowest-ranked channels, and why","B3"],
+    ["Top 3 direct competitors","C3"],
+    ["Top 3 comparables","C3"],
+    ["Competitor sales intensity (median sales roles and SDRs on LinkedIn)","D1"],
+    ["Dominant competitor GTM motion","D3"],
+    ["Biggest GTM lesson from competitors","D4"],
+    ["Biggest unknown, and confidence (high, medium, low)","All"]
+  ];
+  function fromCls(f){ return f === "All" ? "f-x" : "f-" + f.charAt(0).toLowerCase(); }
+  tbl("t-summary",
+    cap("the 21 summary fields every client gets.", "field number, field, the worksheet that feeds it, then one column per client. Click a client header or cell to type."),
+    ["#","Field","From",
+     '<th scope="col" class="ed" contenteditable="true" data-k="sum-h1" data-ph="Client 1" aria-label="Client 1 name"></th>',
+     '<th scope="col" class="ed" contenteditable="true" data-k="sum-h2" data-ph="Client 2" aria-label="Client 2 name"></th>',
+     '<th scope="col" class="ed" contenteditable="true" data-k="sum-h3" data-ph="Client 3" aria-label="Client 3 name"></th>'],
+    SUM.map(function(r, i){
+      return '<tr><td class="num">' + (i + 1) + '</td><th scope="row">' + r[0] + '</th><td class="from ' + fromCls(r[1]) + '">' + r[1] + "</td>" +
+        [1,2,3].map(function(c){ return ed("sum-" + i + "-" + c, "", r[0] + ", client " + c); }).join("") + "</tr>";
+    }), "wide");
+
+  /* ---------- A1 ---------- */
+  tbl("t-a1",
+    cap("the eight questions that define the business.", "question code, the question, what a good answer looks like, and where to find the evidence."),
+    ["#","Question","What a good answer looks like","Where to find it"],
+    rows([
+      ["A1.1","What does it do?","One sentence a non-expert understands in 10 seconds: \"[Company] helps [who] do [what] without [pain].\" No category jargon.","Homepage headline, pricing page, product docs, demo video, founder interviews"],
+      ["A1.2","What problems does it solve?","Top 3 problems, ranked by how often customers mention them, each tied to the person who feels it.","G2, Capterra, Trustpilot and app store reviews, case studies, the client's sales call notes"],
+      ["A1.3","What does the customer do today without it?","The status quo named precisely: spreadsheet, agency, in-house hire, a competitor, or nothing. This is usually the real competitor.","Reviews (\"we switched from\"), churn and lost-deal reasons, the sales team (\"who do we lose to?\")"],
+      ["A1.4","What value does it create?","A number: revenue gained, cost removed, hours saved or risk reduced, per customer per month or year.","Case studies, ROI calculators, customer quotes, retention and expansion data"],
+      ["A1.5","What job is it hired for?","\"When [situation], I want to [motivation], so I can [outcome].\" Add the emotional job (feel safe, feel in control) and the social job (how the buyer looks to their boss or peers).","Customer interviews, review wording, \"why did you buy\" answers in onboarding"],
+      ["A1.6","What triggers the purchase?","The event that starts a search: new hire, funding, regulation, expansion, a season, a life event. Triggers become outbound signals and ad timing.","Win notes, first-call notes, onboarding forms, news around recent deals"],
+      ["A1.7","How does it make money?","Pricing model, entry price, ACV or AOV, payback period, and who signs the budget.","Pricing page, contracts, client finance data"],
+      ["A1.8","What proof exists?","Logos, case studies with numbers, review count and rating, retention or NRR, press.","Website, review sites, client data room"]
+    ], true), "wide");
+
+  /* ---------- A2 ---------- */
+  tbl("t-a2",
+    cap("the tests that classify the business model.", "the test, the possible answers, and what the answer implies for GTM."),
+    ["Test","Possible answers","What it implies for GTM"],
+    rows([
+      ["Who pays?","A business, a consumer, both (B2B2C), two sides (marketplace), government","Sets the model label and narrows the channel list in B."],
+      ["Who uses it, and is it the person who pays?","Buyer is the user, or buyer and user differ","If they differ, you need two messages, and PLG only works if the user can adopt alone."],
+      ["Who else must approve?","Nobody, a manager, or a committee (finance, IT, legal, procurement)","Three or more approvers means a longer cycle, a sales-led motion and often ABM."],
+      ["How big is one purchase?","Under about $1k, $1k to $25k, or over $25k a year. For B2C: AOV and repeat rate","Rough guide to the motion: self-serve, inside sales, or field and enterprise sales."],
+      ["How often do they buy?","Once, recurring, or usage-based","Recurring and usage revenue can fund paid acquisition, affiliates and referral rewards."],
+      ["Does a consumer product sell through businesses?","Retailers, employers, insurers, distributors","If yes, run A3 twice: once for the end consumer, once for the business that resells or pays."]
+    ]));
+
+  /* ---------- A3 ---------- */
+  tbl("t-a3a",
+    cap("persona attributes.", "the attribute, what to capture for a B2B persona, what to capture for a B2C persona, and where to find it (B2B sources first, B2C after the semicolon)."),
+    ["Attribute","B2B: what to capture","B2C: what to capture","Where to find it"],
+    rows([
+      ["Who they are","Industry (LinkedIn industry label), company size by employees and revenue, company stage","Audience type in plain words: new parents, amateur runners, small landlords","CRM closed-won list, Apollo; customer data, reviews, social comments"],
+      ["Role in the purchase","Economic buyer title, champion title, end-user title, seniority, department","Who decides and who uses (a parent buying for a child, a couple buying together)","Closed-won contacts; order data"],
+      ["Demographics","Headcount band, HQ region, funding stage, growth rate","Age band, gender split, income band, household type, urban or rural","Apollo, Crunchbase; customer data, Google Analytics, ad platform audience estimates"],
+      ["Profile keywords","Words in their LinkedIn headline or title, used as Apollo or Sales Navigator filters (for example \"Head of Growth\", \"RevOps\")","Interests, hashtags and search terms they use (Meta interests, TikTok hashtags, Google queries)","Sales Navigator, Apollo; Keyword Planner, TikTok Creative Center"],
+      ["Stack and behaviour","Tools that signal fit: Shopify, HubSpot, Salesforce, or a competitor","Apps, platforms and communities they spend time in","BuiltWith, Wappalyzer; platform audience data, Reddit, Discord"],
+      ["Pain in their words","Phrases buyers use for the problem, quoted exactly","Phrases customers use for the problem, quoted exactly","Reviews, call recordings, forums"],
+      ["Trigger signals","Hiring for a role, funding, new market, tech change, regulation","Life events, seasons, milestones: moving house, a wedding, a new job","LinkedIn Jobs, Crunchbase, news; Google Trends"],
+      ["Disqualifiers","Too small, wrong region, incompatible stack, regulated out","Wrong age band, no purchasing power, not on platforms you can reach","Lost deals; refunds and churn reasons"]
+    ]), "wide");
+
+  var PERS = ["Label (a name the team will reuse)","Who they are","Title, or audience type","Industry and company size, or life stage","Age band and gender (B2C)","Profile keywords","Purchase trigger","Pain in their own words","Where to reach them","Disqualifier"];
+  tbl("t-a3b",
+    cap("persona attributes from the table above.", "the primary persona, a secondary persona, and the anti-persona (looks like a fit but never buys). Click a cell to type."),
+    ["Attribute","Primary persona","Secondary persona","Anti-persona"],
+    PERS.map(function(p, i){
+      return '<tr><th scope="row">' + p + "</th>" + ["p","s","x"].map(function(c){ return ed("a3-" + i + "-" + c, "", p); }).join("") + "</tr>";
+    }), "wide");
+
+  /* ---------- A4 ---------- */
+  tbl("t-a4a",
+    cap("the eight geography checks.", "the check, what to look for, and the source."),
+    ["Check","What to look for","Source"],
+    rows([
+      ["Where revenue comes from today","Countries of current customers, and why they bought there","Client CRM, billing data by country"],
+      ["Addressable volume","B2B: target companies and persona contacts per country. B2C: search volume and reachable audience per country","Apollo, Sales Navigator, Keyword Planner, Meta audience estimates"],
+      ["Language","Product, support and sales material in the local language, or a market that buys in English","Product, client team"],
+      ["Regulation","Licences, data residency, GDPR, sector rules, cold outreach rules (B2B cold email is heavily restricted in Germany, for example)","Client legal counsel, regulators"],
+      ["Payments and price","Local payment methods and currency; price against local purchasing power and competitor prices","Payment provider, competitor pricing pages"],
+      ["Competition","Number and strength of local competitors (C3 filtered by country)","Section C"],
+      ["Local proof","Local logos, reviews, case studies, press","Website, review sites"],
+      ["Sales coverage","Time zone overlap, and whether deals need people on the ground","Client team, deal history"]
+    ]));
+
+  var GEO = ["Volume","Language","Regulation","Payments and price","Competition (5 = open field)","Local proof","Sales coverage"];
+  tbl("t-a4b",
+    cap("candidate countries (type the name).", "the seven checks scored 1 (blocker) to 5 (strong), the total out of 35, and the tier. Tier 1 is 28 or more, Tier 2 is 21 to 27, Tier 3 is below 21."),
+    ["Country"].concat(GEO).concat(["Total","Tier"]),
+    [0,1,2,3,4].map(function(i){
+      return "<tr>" + ed("g-" + i + "-n", "Country " + (i + 1)) +
+        GEO.map(function(g, j){ return '<td class="sc">' + sel("g-" + i + "-" + j, SC, g + ", country " + (i + 1)) + "</td>"; }).join("") +
+        '<td class="tot" id="gt-' + i + '"></td><td id="gv-' + i + '"></td></tr>';
+    }), "wide");
+
+  /* ---------- B1 ---------- */
+  var CH = [
+    ["Cold email","B2B, and the business side of B2B2C and marketplaces","Buyer title is identifiable and reachable at volume (1,000+ contacts per market); ACV justifies a sales touch (roughly $3k+ a year); a clear pain or trigger fits in three lines.","Tiny addressable list; value only lands after a visual demo; strict opt-in markets; heavily prospected personas with no fresh angle.","A3 contact counts in Apollo or Sales Navigator; D1 competitor SDR headcount; sequencing tools in competitor stacks.","Positive reply rate; meetings per 1,000 contacts"],
+    ["LinkedIn outreach","B2B","Personas are active on LinkedIn (tech, SaaS, services, finance, most office roles); relationship-driven sale; sender has a credible profile.","Buyers inactive on LinkedIn (industrial, trades, some public sector); weekly invite caps limit volume; no credible sender.","Share of target personas active in the last 90 days; competitor founders' activity (D2).","Acceptance rate; reply rate; meetings"],
+    ["Cold calling","B2B","SMB owners or operations buyers who pick up; markets with a phone culture; direct dials available; simple, urgent offer.","Enterprise buyers behind gatekeepers; poor mobile data coverage; do-not-call rules; complex offer.","Direct-dial coverage in Apollo or ZoomInfo; competitor SDR job ads with call targets.","Connect rate; meetings per 100 dials"],
+    ["Account-based marketing","B2B","High ACV (roughly $50k+); finite target list (under about 1,000 accounts); buying committee of three or more.","Low ACV; huge undifferentiated market; no sales team to follow up.","A2 approver count; enterprise and field sales roles at competitors (D1).","Engaged target accounts; pipeline per account"],
+    ["SEO","Both","People already search for the problem or category; long consideration; the client can wait 6 to 12 months.","New category nobody searches for yet; results needed this quarter; results pages owned by high-authority incumbents.","Keyword volume and difficulty in Ahrefs; competitor organic traffic and top pages (D2).","Non-branded organic clicks; rankings on buying-intent keywords"],
+    ["AI search (GEO)","Both","Buyers ask ChatGPT, Perplexity or Gemini for recommendations and comparisons in the category (\"best X for Y\").","Category rarely covered by the sources AI assistants cite; no third-party mentions of the brand.","Prompt tests on 10 to 20 category questions: who gets named, which sources get cited.","Share of AI answers naming the client"],
+    ["Paid search","Both","Existing search demand with buying intent; unit economics absorb the CPC; one clear conversion step (trial, quote, purchase).","No search volume (new category); CPC too high for the ACV or AOV; long sale with no low-friction first step.","Keyword Planner CPCs; competitors in Google Ads Transparency Center (D2).","Cost per acquisition; conversion rate"],
+    ["Paid social (Meta, TikTok)","B2C mainly","Visual or impulse product; AOV, margin or repeat purchase funds the CAC; audience targetable by interest or demographics; steady creative output.","Tiny niche; long considered purchase; restricted categories (finance, health claims) combined with thin margins.","Competitor ad counts and ad age in Meta Ad Library and TikTok Creative Center (D2).","CAC; ROAS; hook rate on creatives"],
+    ["LinkedIn Ads","B2B","ACV high enough to absorb expensive clicks; job-title targeting matters; an offer worth a form fill.","Low ACV; test budget too small to learn from (roughly a few thousand dollars a month minimum); persona not on LinkedIn.","Competitor ads in LinkedIn Ad Library; ACV from A1.7.","Cost per qualified lead"],
+    ["Content and founder-led social","Both","A founder or expert with a real point of view; the category needs education; the audience reads LinkedIn, X or YouTube.","Nobody willing to be the face; results needed in weeks; regulated voice.","Competitor founders' followers, posting rhythm and who engages (D2).","Inbound conversations from the ICP; ICP follower growth"],
+    ["Creators and influencers","B2C, prosumer, SMB","Product shows well on camera; the niche trusts creators; margin funds creator fees or commissions.","Enterprise sale; product needs long explanation; low margin.","Competitor creator collaborations in Favikon and on-platform searches (D2).","CAC per creator; code or link redemptions"],
+    ["Affiliate and referral","Both","Happy customers; recurring or high-margin revenue funds commissions; review and comparison sites cover the category.","Low satisfaction; one-off low-margin sale; no affiliate ecosystem in the category.","Competitor affiliate programmes; who ranks on \"best X\" lists (D2).","Share of new customers from referral or affiliate"],
+    ["Partners and resellers","Mostly B2B","Someone already sells to or advises the persona (agencies, consultants, integrators, distributors); a new market needs local presence.","No margin to share; the partner gains nothing; heavy onboarding only the client can do.","Competitor partner pages and partner-manager headcount (D1, D2).","Partner-sourced pipeline"],
+    ["Integrations and app marketplaces","Mostly B2B","Product plugs into a platform the persona already uses (Shopify, HubSpot, Salesforce, AWS) and buyers browse its marketplace.","Standalone product; marketplace has little traffic in the category.","Competitor listings, review counts and category rank (D2).","Installs; marketplace-sourced trials"],
+    ["Consumer marketplaces and retail","B2C","Physical or consumer product; the category already buys on Amazon, Zalando, Tokopedia or in stores; margin survives the fees.","Margin below fees; brand control is critical; no logistics.","Competitor rank, review counts and pricing on the marketplace (D2).","Sell-through; marketplace ROAS"],
+    ["Events and trade shows","Mostly B2B","The industry gathers at a few anchor events; high ACV; relationship-driven or traditional sector.","Low ACV; fragmented industry with no anchor event; remote-first buyers.","Competitor exhibitor and sponsor history (D2).","Meetings per event; cost per opportunity"],
+    ["Communities","Both","The persona gathers in identifiable places (subreddits, Slack, Discord, WhatsApp groups, forums) and discusses the problem often.","Self-promotion gets banned; no community exists; audience too broad.","Community sizes; how often and how competitors are mentioned.","Referral traffic; mentions; community-sourced signups"],
+    ["PLG, freemium and free tools","Both","A user gets value alone in one session; low ACV; users spread it to colleagues or friends.","Value needs setup, data or integration first; buyer is not the user and the user cannot adopt alone.","Competitor main call to action (\"Start free\" or \"Book a demo\"), free tiers, public pricing (D2).","Activation rate; free to paid conversion"],
+    ["PR and earned media","Both","There is real news (funding, original data, a new category); trust matters (fintech, health).","Nothing new to say; expected to drive pipeline directly.","Competitor press coverage and what triggered it.","Referring domains; branded search lift"],
+    ["Email and lifecycle","Both","There is a list: trials, past buyers, subscribers; repeat purchase or expansion matters.","No list yet. This is a conversion layer on top of acquisition channels, not a source of new demand.","Sign up to competitor flows; email tools in their stack (D2).","Trial to paid; repeat purchase rate"]
+  ];
+  tbl("t-b1",
+    cap("20 acquisition channels, all available to every business type except cold email for consumers.", "the channel, where it is usually strongest (guides the Fit score, never removes a channel), why it could work, why it may not, the evidence to check in A and D, and the first metric that shows it working."),
+    ["Channel","Usually strongest for","Why it could work","Why it may not","Evidence to check","Leading metric"],
+    CH.map(function(c){
+      return '<tr><th scope="row">' + c[0] + '</th><td class="fits">' + c[1] + "</td><td>" + c[2] + "</td><td>" + c[3] + "</td><td>" + c[4] + "</td><td>" + c[5] + "</td></tr>";
+    }), "xwide");
+
+  /* ---------- B2 ---------- */
+  tbl("t-b2",
+    cap("the scores that rank each channel.", "the score, what a 1 means, and what a 5 means. Scores 2 to 4 sit in between. Likelihood is the rounded average of Fit, Evidence and Readiness, and cannot exceed Fit + 1 when Fit is 1 or 2. Priority is Impact times Likelihood."),
+    ["Score","1 means","5 means"],
+    rows([
+      ["Impact","Could add under 5% of the 12-month goal (bands: 5 to 10% is 2, 10 to 25% is 3, 25 to 50% is 4).","Could add 50% or more of the goal, or become the main growth engine. With no goal, the largest realistic contributor anchors 5."],
+      ["Fit","Persona, price point or geography contradict the channel (A2 to A4).","The channel matches how this persona buys at this price, in the Tier 1 markets."],
+      ["Evidence","No competitor or comparable invests in it, or they tried and dropped it (D4).","Three or more competitors at High and still growing it."],
+      ["Readiness","The client lacks what the channel needs: proof, asset, integration, content capacity, team or budget.","Everything needed to launch is in place next week."],
+      ["Speed to signal","Six months or more before you can judge it. Used only to order equal priorities.","Readable in 2 to 4 weeks."],
+      ["Cost to test","Needs a large budget, new hires or a build first. Used only to order equal priorities.","Testable with a small budget and the existing team."]
+    ]));
+
+  /* ---------- B3 ---------- */
+  var BS = ["Impact","Fit","Evidence","Readiness","Speed","Cost to test"];
+  tbl("t-b3",
+    cap("the 20 channels from B1.", "Impact, Fit, Evidence, Readiness, Speed and Cost scored 1 to 5, then Likelihood, Priority (1 to 25), quadrant and rank, calculated. Rank orders by Priority, then Likelihood, then Speed, then Cost. Set the business model above: B2C excludes cold email."),
+    ["Channel"].concat(BS).concat(["Likelihood","Priority","Quadrant","Rank"]),
+    CH.map(function(c, i){
+      return '<tr id="br-' + i + '"><th scope="row">' + c[0] + "</th>" +
+        BS.map(function(k, j){ return '<td class="sc">' + sel("b-" + i + "-" + j, SC, c[0] + ", " + k) + "</td>"; }).join("") +
+        '<td class="tot" id="bl-' + i + '"></td><td class="tot" id="bp-' + i + '"></td><td id="bq-' + i + '"></td><td class="tot" id="bk-' + i + '"></td></tr>';
+    }), "xwide");
+
+  /* ---------- B4 ---------- */
+  document.getElementById("t-b4").innerHTML =
+    '<div class="tw"><table><caption>' + cap("impact band (4 to 5 is high).", "likelihood band (4 to 5 is high). Cells: the channels in each quadrant, in rank order. Run at most four Now channels at once; the rest queue.") + '</caption>' +
+    '<thead><tr><th scope="col">Impact</th><th scope="col">Likelihood 4 to 5</th><th scope="col">Likelihood 1 to 3</th></tr></thead><tbody>' +
+    '<tr><th scope="row">4 to 5</th><td id="qm-now"></td><td id="qm-build"></td></tr>' +
+    '<tr><th scope="row">1 to 3</th><td id="qm-support"></td><td id="qm-later"></td></tr>' +
+    '</tbody></table></div><p class="note">Now: test, four at most. Build: name what would raise Likelihood. Support: run alongside Now when Cost to test is 4 or 5. Later: parked, not excluded.</p>';
+
+  /* ---------- C1, C2 ---------- */
+  tbl("t-c1",
+    cap("the three types of company to research.", "the type, its definition, why it matters, and how many to collect."),
+    ["Type","Definition","Why it matters","How many"],
+    rows([
+      ["Direct competitor","Same job, same persona, same market.","Sets the price anchor and the list buyers compare the client against.","3 to 5"],
+      ["Indirect or substitute","Same job, different solution: agency, spreadsheet, in-house hire, doing nothing.","Usually the real status quo from A1.3. The message has to beat it.","2 to 3"],
+      ["Comparable","Different product or market, but the same buyer, the same price band or the same sales motion.","Shows playbooks already proven with this buyer or model, often in another country.","3 to 5"]
+    ]));
+
+  tbl("t-c2",
+    cap("discovery methods.", "the method, and the type of company it surfaces best."),
+    ["Method","Best for"],
+    rows([
+      ["Ask the client: who do you lose to, and who do customers mention?","Direct and indirect"],
+      ["G2, Capterra and Trustpilot alternatives and comparison pages","Direct"],
+      ["Google searches: \"[category] software\", \"[competitor] alternatives\", \"[competitor] vs\"","Direct"],
+      ["Ahrefs organic competitors, Similarweb similar sites","Direct and adjacent"],
+      ["Crunchbase, Tracxn, Dealroom similar companies","Direct, including newly funded entrants"],
+      ["App stores, Amazon categories, Shopify and HubSpot marketplaces","B2C and marketplace players"],
+      ["Prompts in ChatGPT and Perplexity: \"best tool for [job to be done]\"","Who AI search recommends (also the GEO baseline for B)"],
+      ["Other tools on the persona's stack, sold to the same title","Comparables (same buyer)"],
+      ["The same model in a more mature market, such as the US leader for a European client","Comparables (same model)"]
+    ]));
+
+  /* ---------- C3 ---------- */
+  var CREG = ["Why included","HQ and active markets","Stage and funding","Headcount","Pricing, ACV or AOV","Positioning line (their words)","Target persona","Praised for (reviews)","Complained about (reviews)"];
+  tbl("t-c3",
+    cap("one company each, up to eight. Names typed here flow into D3.", "company, type, then identity, scale, offer and positioning, and what their customers say. Click a cell to type."),
+    ["Company","Type"].concat(CREG),
+    [0,1,2,3,4,5,6,7].map(function(i){
+      return "<tr>" + ed("c-" + i + "-n", "Company " + (i + 1)) +
+        '<td class="sc">' + sel("c-" + i + "-t", ["Direct","Indirect","Comparable"], "Type, company " + (i + 1)) + "</td>" +
+        CREG.map(function(h, j){ return ed("c-" + i + "-" + j, "", h + ", company " + (i + 1)); }).join("") + "</tr>";
+    }), "xwide");
+
+  /* ---------- D1 ---------- */
+  tbl("t-d1a",
+    cap("the steps to size a competitor's sales team, in order.", "step number, what to measure, and how to measure it."),
+    ["Step","What to measure","How"],
+    rows([
+      ["1","Total headcount","LinkedIn company page, or the Sales Navigator account page."],
+      ["2","Sales roles","Company page, People tab: search SDR, BDR, Sales Development, Business Development, Account Executive, Account Manager, Head of Sales. Faster: Sales Navigator or Apollo with current company plus the Sales function filter."],
+      ["3","Role mix","SDR and BDR (outbound engine), AE (closing), AM and CSM (expansion), partner or channel managers (partner-led), field or enterprise sales."],
+      ["4","Location of sales staff","Where the sales people sit is where the company actively sells, whatever the website says."],
+      ["5","Trend","Sales Navigator headcount insights for the sales function over 6 and 12 months."],
+      ["6","Open roles","Sales jobs on the careers page and LinkedIn Jobs. What they hire for next is what they are scaling."],
+      ["7","Stack confirmation","Outreach, Salesloft, Apollo, Lemlist or Gong in BuiltWith, or named in job ads, confirms an outbound motion."]
+    ], true));
+
+  tbl("t-d1b",
+    cap("sales team signals.", "the signal, and what it usually means. These are rules of thumb: confirm each with a second proxy from D2."),
+    ["Signal","What it usually means"],
+    rows([
+      ["3 or more SDRs or BDRs","Outbound is a core channel and pays back well enough to staff."],
+      ["AEs but no SDRs","Inbound-led, or AEs prospect for themselves. Check the paid and SEO proxies."],
+      ["Sales roles above roughly 25% of headcount","Sales-led company, usually with a high ACV."],
+      ["0 or 1 sales roles and a large product and marketing team","PLG or marketing-led. Look at the free tier, SEO and paid."],
+      ["Partner or channel managers on the team","Partner-led distribution. Check the partner page and directory."],
+      ["Sales team shrinking over 12 months","The sales motion is not paying back, or the company is cutting costs. Check the news before concluding."],
+      ["Sales staff concentrated in one country","That country is their real market."]
+    ]));
+
+  /* ---------- D2 ---------- */
+  tbl("t-d2",
+    cap("channels, plus two cross-channel checks (traffic mix and hiring).", "the public proxy, where to measure it, the signal that the channel works for them, and the signal that it does not."),
+    ["Channel","Proxy","Where to measure","Signal it works","Signal it does not"],
+    rows([
+      ["Outbound","Sales roles, SDR share, sequencing tools","LinkedIn, Sales Navigator, Apollo, BuiltWith","SDR team growing, SDR roles open","Sales team shrinking, SDR roles no longer posted"],
+      ["Paid social","Active ads and how long each has run","Meta Ad Library, LinkedIn Ad Library, TikTok Creative Center","Many active ads, several running 60+ days (long runners usually pay back)","Ads switched off within 2 weeks, bursts followed by silence"],
+      ["Paid search","Ads on category and competitor keywords","Google Ads Transparency Center, live searches, Ahrefs paid keywords","Always present on high-intent terms","Absent, or on and off"],
+      ["SEO","Organic traffic, non-branded keywords, top pages","Ahrefs, Similarweb","Traffic rising, non-branded pages among top pages","Traffic falling, blog quiet for 6+ months"],
+      ["AI search","How often they are named in AI answers to category prompts","Manual prompts in ChatGPT, Perplexity and Gemini; Rank Prompt","Named in most answers, cited from their own pages","Not named, or named with outdated facts"],
+      ["Traffic mix (cross-channel)","Share of visits from direct, search, social, referral and paid","Similarweb","The largest source shows the channel they depend on","Heavy paid share while total traffic stays flat"],
+      ["Content and founder social","Followers, posting rhythm, who engages","LinkedIn, X, YouTube","Weekly posts, comments from target titles","Irregular posts, engagement only from peers"],
+      ["Creators","Creator collaborations and discount codes","Favikon; brand and hashtag search on Instagram and TikTok","The same creators hired again and again","One-off posts never repeated"],
+      ["Affiliate and referral","Programme terms, placement on comparison sites","Search \"[brand] affiliate\"; review and \"best X\" list sites","Top 3 on \"best X\" lists; referral offer promoted in product","Programme exists but no listings"],
+      ["Partners","Partner directory, integrations, partner staff","Website; LinkedIn titles with partner, channel or alliances","Tiered partner programme with dedicated managers","Logo wall with no partner staff"],
+      ["Marketplaces","Listings, review counts, category rank","App stores; Shopify, HubSpot, Salesforce and AWS marketplaces; Amazon","Hundreds of reviews, top 10 in category","Few reviews, listing not updated"],
+      ["Events","Exhibitor, sponsor and speaker history","Event websites, LinkedIn event posts","Same events every year, growing presence","Appeared once, then dropped"],
+      ["PLG","Main call to action, free tier, public pricing","Their website and signup flow","\"Start free\" as main CTA, self-serve onboarding","Free tier removed, pricing moved behind \"Contact us\""],
+      ["Email and lifecycle","Onboarding and nurture emails, email tools","Sign up yourself; BuiltWith (Klaviyo, Customer.io, HubSpot)","Segmented, timely emails tied to product use","Generic blasts, or nothing after signup"],
+      ["Hiring (cross-channel)","Open roles by function and country","Careers page, LinkedIn Jobs","Hiring into a channel means they are scaling it","Roles pulled, cuts in that function"]
+    ]), "xwide");
+
+  /* ---------- D3 ---------- */
+  var HCH = ["Outbound","Content and founder social","Paid social","Paid search","SEO","AI search","Creators","Affiliate and referral","Partners","Marketplaces","Events","PLG"];
+  var LV = ["","None","Low","Med","High"];
+  function num(k, label){ return '<td><input type="number" min="0" inputmode="numeric" data-k="' + k + '" aria-label="' + label + '"></td>'; }
+  tbl("t-d3",
+    cap("the companies from the C3 register (names fill in from C3).", "total headcount, sales roles and SDRs from D1, sales share of headcount (calculated), then how heavily each company invests in 12 channels, judged from the D2 proxies. Click a channel cell to cycle: blank, none, low, med, high."),
+    ["Company","Headcount","Sales roles","SDR or BDR","Sales share"].concat(HCH),
+    [0,1,2,3,4,5,6,7].map(function(i){
+      return '<tr><th scope="row" id="dn-' + i + '">Company ' + (i + 1) + "</th>" +
+        num("d3-" + i + "-hc", "Headcount, company " + (i + 1)) +
+        num("d3-" + i + "-s", "Sales roles, company " + (i + 1)) +
+        num("d3-" + i + "-sdr", "SDR or BDR count, company " + (i + 1)) +
+        '<td class="tot" id="dp-' + i + '"></td>' +
+        HCH.map(function(h, j){
+          return '<td class="hc"><button type="button" class="heat" data-h="d3-' + i + "-h" + j + '" data-label="' + h + ", company " + (i + 1) + '" data-lv="0"></button></td>';
+        }).join("") + "</tr>";
+    }), "xwide");
+
+  /* ---------- D4 ---------- */
+  tbl("t-d4",
+    cap("the 12 channels in D3.", "how many assessed companies invest heavily (counted from D3 as high, out of those assessed), what the winners do, what was tried and dropped, and the evidence score (1 to 5) to carry into B3."),
+    ["Channel","Heavy investors","What the winners do","What was tried and dropped","Evidence score for B"],
+    HCH.map(function(h, j){
+      return '<tr><th scope="row">' + h + '</th><td class="tot" id="d4c-' + j + '"></td>' +
+        ed("d4-" + j + "-w", "", h + ", what the winners do") +
+        ed("d4-" + j + "-f", "", h + ", what was dropped") +
+        '<td class="sc">' + sel("d4-" + j + "-e", SC, h + ", evidence score") + "</td></tr>";
+    }), "wide");
+
+  /* ---------- state, events, calculations ---------- */
+  function setHeat(b, lv){
+    lv = +lv || 0;
+    b.setAttribute("data-lv", String(lv));
+    b.textContent = LV[lv];
+    b.setAttribute("aria-label", b.getAttribute("data-label") + ": " + (LV[lv] || "not assessed"));
+  }
+  function applyState(){
+    document.querySelectorAll("[data-k]").forEach(function(el){
+      var v = state[el.getAttribute("data-k")];
+      if (v == null) return;
+      if (el.getAttribute("contenteditable") === "true") el.textContent = v; else el.value = v;
+    });
+    document.querySelectorAll("[data-h]").forEach(function(b){ setHeat(b, state[b.getAttribute("data-h")] || 0); });
+  }
+  function chip(cls, txt){ return '<span class="chip ' + cls + '">' + txt + "</span>"; }
+  function sumOf(keys){
+    var t = 0;
+    for (var i = 0; i < keys.length; i++){ var v = state[keys[i]]; if (!v) return null; t += +v; }
+    return t;
+  }
+  function recalc(){
+    var b2c = state.model === "B2C", scored = [];
+    var QN = {now:"Now", build:"Build", support:"Support", later:"Later"};
+    var QC = {now:"v-now", build:"v-later", support:"v-support", later:"v-skip"};
+    CH.forEach(function(c, i){
+      var ex = b2c && i === 0;
+      var row = document.getElementById("br-" + i);
+      row.classList.toggle("excluded", ex);
+      row.querySelectorAll("select").forEach(function(x){ x.disabled = ex; });
+      var L = "", P = "", Q = "";
+      if (ex) {
+        Q = chip("v-skip", "Excluded: consumer recipients");
+      } else {
+        var g = function(j){ return +state["b-" + i + "-" + j] || 0; };
+        var imp = g(0), fit = g(1), ev = g(2), rd = g(3);
+        if (imp && fit && ev && rd) {
+          L = Math.round((fit + ev + rd) / 3);
+          if (fit <= 2) L = Math.min(L, fit + 1);
+          P = imp * L;
+          var q = imp >= 4 ? (L >= 4 ? "now" : "build") : (L >= 4 ? "support" : "later");
+          Q = chip(QC[q], QN[q]);
+          scored.push({i:i, name:c[0], p:P, l:L, s:g(4), c:g(5), q:q});
+        }
+      }
+      document.getElementById("bl-" + i).textContent = L;
+      document.getElementById("bp-" + i).textContent = P;
+      document.getElementById("bq-" + i).innerHTML = Q;
+      document.getElementById("bk-" + i).textContent = "";
+    });
+    scored.sort(function(a, b){ return (b.p - a.p) || (b.l - a.l) || (b.s - a.s) || (b.c - a.c); });
+    var cells = {now:[], build:[], support:[], later:[]};
+    scored.forEach(function(o, r){
+      document.getElementById("bk-" + o.i).textContent = r + 1;
+      var label = (r + 1) + ". " + o.name;
+      if (o.q === "now" && cells.now.length >= 4) label += " (queued)";
+      cells[o.q].push(label);
+    });
+    ["now","build","support","later"].forEach(function(k){
+      document.getElementById("qm-" + k).innerHTML = cells[k].length ? cells[k].join("<br>") : '<span style="color:var(--muted)">None yet</span>';
+    });
+    [0,1,2,3,4].forEach(function(i){
+      var t = sumOf(GEO.map(function(g, j){ return "g-" + i + "-" + j; }));
+      document.getElementById("gt-" + i).textContent = t == null ? "" : t;
+      document.getElementById("gv-" + i).innerHTML = t == null ? "" :
+        (t >= 28 ? chip("t1","Tier 1") : t >= 21 ? chip("t2","Tier 2") : chip("t3","Tier 3"));
+    });
+    [0,1,2,3,4,5,6,7].forEach(function(i){
+      var n = state["c-" + i + "-n"];
+      document.getElementById("dn-" + i).textContent = (n && n.trim()) ? n.trim() : "Company " + (i + 1);
+      var hc = parseFloat(state["d3-" + i + "-hc"]), s = parseFloat(state["d3-" + i + "-s"]);
+      document.getElementById("dp-" + i).textContent = (hc > 0 && s >= 0) ? Math.round(s / hc * 100) + "%" : "";
+    });
+    HCH.forEach(function(h, j){
+      var high = 0, seen = 0;
+      for (var i = 0; i < 8; i++){
+        var lv = +state["d3-" + i + "-h" + j] || 0;
+        if (lv > 0) seen++;
+        if (lv === 4) high++;
+      }
+      document.getElementById("d4c-" + j).textContent = seen ? high + " of " + seen : "";
+    });
+  }
+  function onEdit(e){
+    var t = e.target;
+    if (!t || !t.getAttribute || !t.getAttribute("data-k")) return;
+    var isEd = t.getAttribute("contenteditable") === "true";
+    var v = isEd ? t.innerText.replace(/\n+$/, "") : t.value;
+    if (isEd && v.trim() === "") { t.innerHTML = ""; v = ""; }
+    if (v === "") delete state[t.getAttribute("data-k")]; else state[t.getAttribute("data-k")] = v;
+    save(); recalc();
+  }
+  document.addEventListener("input", onEdit);
+  document.addEventListener("change", onEdit);
+  document.addEventListener("paste", function(e){
+    var t = e.target && e.target.closest ? e.target.closest('[contenteditable="true"]') : null;
+    if (!t) return;
+    e.preventDefault();
+    var txt = (e.clipboardData || window.clipboardData).getData("text/plain");
+    document.execCommand("insertText", false, txt);
+  });
+  document.addEventListener("click", function(e){
+    var b = e.target && e.target.closest ? e.target.closest("[data-h]") : null;
+    if (!b) return;
+    var lv = ((+b.getAttribute("data-lv") || 0) + 1) % 5;
+    if (lv) state[b.getAttribute("data-h")] = lv; else delete state[b.getAttribute("data-h")];
+    setHeat(b, lv); save(); recalc();
+  });
+
+  var clr = document.getElementById("clear"), armed = null;
+  clr.addEventListener("click", function(){
+    if (!armed){
+      clr.textContent = "Click again to clear"; clr.classList.add("armed");
+      armed = setTimeout(function(){ armed = null; clr.textContent = "Clear my entries"; clr.classList.remove("armed"); }, 3000);
+      return;
+    }
+    clearTimeout(armed); armed = null;
+    state = {}; save();
+    document.querySelectorAll("[data-k]").forEach(function(el){
+      if (el.getAttribute("contenteditable") === "true") el.innerHTML = ""; else el.value = "";
+    });
+    document.querySelectorAll("[data-h]").forEach(function(b){ setHeat(b, 0); });
+    clr.classList.remove("armed"); clr.textContent = "Cleared";
+    setTimeout(function(){ clr.textContent = "Clear my entries"; }, 1500);
+    recalc();
+  });
+
+  applyState();
+  recalc();
+})();
+</script>
+</body>
+</html>
