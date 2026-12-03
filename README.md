@@ -53,4 +53,4 @@ The CTA carries the campaign: a cold email exists to earn one reply, "yes, share
 
 ## License
 
-MIT. Copyright 2026 Luca Barberis. More at [lucabarberis.com](https://lucabarberis.com).
+MIT. Copyright 2026 Luca Barberis. More at [lucabarberis.com](https://lucabarberis.com) and [github.com/Lucabarberis](https://github.com/Lucabarberis).
