@@ -9,20 +9,20 @@ These are the frameworks I run in my own GTM work. Company names and proof point
 Claude Code:
 
 ```
-/plugin marketplace add lbarberis/gtm-skills
-/plugin install gtm-skills@lbarberis
+/plugin marketplace add lbarberisorg/gtm-skills
+/plugin install gtm-skills@lbarberisorg
 ```
 
 Any agent that supports the Agent Skills format (Cursor, Codex, Gemini CLI, Windsurf and others):
 
 ```
-npx skills add lbarberis/gtm-skills
+npx skills add lbarberisorg/gtm-skills
 ```
 
 One skill only:
 
 ```
-npx skills add lbarberis/gtm-skills --skill cold-email-writer
+npx skills add lbarberisorg/gtm-skills --skill cold-email-writer
 ```
 
 ## The skills

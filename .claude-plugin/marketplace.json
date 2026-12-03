@@ -1,22 +1,22 @@
 {
-  "name": "lbarberis",
+  "name": "lbarberisorg",
   "owner": {
     "name": "Luca Barberis",
     "url": "https://github.com/lbarberis"
   },
   "metadata": {
     "description": "Go-to-market skills by Luca Barberis: company teardown, ICP and outbound, cold email, SEO keyword-to-page, Meta and Google Ads, AI-tell removal.",
-    "version": "1.0.0"
+    "version": "1.0.1"
   },
   "plugins": [
     {
       "name": "gtm-skills",
       "source": "./",
       "description": "Table-driven go-to-market skills: gtm-teardown, outbound-framework, cold-email-writer, seo-keyword-to-page, meta-ads-framework, google-ads-search-framework, ai-tells.",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "author": { "name": "Luca Barberis", "url": "https://lucabarberis.com" },
-      "homepage": "https://github.com/lbarberis/gtm-skills",
-      "repository": "https://github.com/lbarberis/gtm-skills",
+      "homepage": "https://github.com/lbarberisorg/gtm-skills",
+      "repository": "https://github.com/lbarberisorg/gtm-skills",
       "license": "MIT",
       "category": "marketing",
       "keywords": ["gtm", "go-to-market", "outbound", "cold-email", "icp", "seo", "meta-ads", "google-ads", "distribution", "sales"]
